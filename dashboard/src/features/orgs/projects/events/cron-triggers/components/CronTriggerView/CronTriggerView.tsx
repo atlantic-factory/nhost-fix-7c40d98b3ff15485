@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/v3/tabs';
 import { PaginationControls } from '@/features/orgs/projects/events/common/components/PaginationControls';
 import { useEventPagination } from '@/features/orgs/projects/events/common/hooks/useEventPagination';
+import { useEventsSorting } from '@/features/orgs/projects/events/common/hooks/useEventsSorting';
 import { useGetScheduledEventLogsQuery } from '@/features/orgs/projects/events/common/hooks/useGetScheduledEventLogsQuery';
 import { CronTriggerEventsDataTable } from '@/features/orgs/projects/events/cron-triggers/components/CronTriggerEventsDataTable';
 import type { CronTriggerEventsSection } from '@/features/orgs/projects/events/cron-triggers/components/CronTriggerEventsDataTable/cronTriggerEventsDataTableColumns';
@@ -33,6 +34,7 @@ export default function CronTriggerView() {
   const [tab, setTab] = useState('overview');
   const [eventLogsSection, setEventLogsSection] =
     useState<CronTriggerEventsSection>('processed');
+  const { sorting, setSorting, order } = useEventsSorting('scheduled_time');
 
   const triggerName = cronTrigger?.name ?? '';
 
@@ -58,11 +60,12 @@ export default function CronTriggerView() {
       eventLogsSection,
       limit: limitArg,
       offset: offsetArg,
+      order,
     }),
     queryOptions: {
       enabled: isEventsTab && !!triggerName,
     },
-    resetKey: `${triggerName}:${eventLogsSection}`,
+    resetKey: `${triggerName}:${eventLogsSection}:${order}`,
   });
 
   if (eventsError) {
@@ -156,6 +159,8 @@ export default function CronTriggerView() {
             data={eventsData}
             isLoading={isEventsLoading}
             limit={limit}
+            sorting={sorting}
+            onSortingChange={setSorting}
           />
         </TabsContent>
       </Tabs>

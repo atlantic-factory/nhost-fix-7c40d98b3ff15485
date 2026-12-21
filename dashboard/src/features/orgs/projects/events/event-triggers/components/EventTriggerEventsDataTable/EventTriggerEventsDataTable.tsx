@@ -3,7 +3,7 @@ import {
   flexRender,
   getCoreRowModel,
   getExpandedRowModel,
-  getSortedRowModel,
+  type OnChangeFn,
   type SortingState,
   useReactTable,
 } from '@tanstack/react-table';
@@ -29,6 +29,8 @@ interface EventTriggerEventsDataTableProps {
   data: EventLogEntry[] | undefined;
   isLoading: boolean;
   limit: number;
+  sorting: SortingState;
+  onSortingChange: OnChangeFn<SortingState>;
 }
 
 // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
@@ -37,8 +39,9 @@ export default function EventTriggerEventsDataTable({
   data,
   isLoading,
   limit,
+  sorting,
+  onSortingChange,
 }: EventTriggerEventsDataTableProps) {
-  const [sorting, setSorting] = useState<SortingState>([]);
   const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({});
 
   const table = useReactTable({
@@ -49,12 +52,13 @@ export default function EventTriggerEventsDataTable({
       columnSizing,
     },
     getRowId: (row) => row.id,
-    onSortingChange: setSorting,
+    onSortingChange,
+    manualSorting: true,
+    enableSortingRemoval: false,
     enableColumnResizing: true,
     columnResizeMode: 'onChange',
     onColumnSizingChange: setColumnSizing,
     getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
     getExpandedRowModel: getExpandedRowModel(),
     getRowCanExpand: () => true,
   });

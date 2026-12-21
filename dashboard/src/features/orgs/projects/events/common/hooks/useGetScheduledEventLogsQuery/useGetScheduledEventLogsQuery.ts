@@ -4,16 +4,18 @@ import {
   useQuery,
 } from '@tanstack/react-query';
 import { useAdminApiTarget } from '@/features/orgs/projects/common/hooks/useAdminApiTarget';
-import { getScheduledEvents } from '@/features/orgs/projects/events/common/api/getScheduledEvents';
-import type { EventsSection } from '@/features/orgs/projects/events/common/types';
+import type {
+  EventsSection,
+  EventsSortOrder,
+} from '@/features/orgs/projects/events/common/types';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import type {
   GetScheduledEventsArgs,
   GetScheduledEventsArgsType,
-  GetScheduledEventsResponse,
   ScheduledEventLogEntry,
   ScheduledEventStatus,
 } from '@/utils/hasura-api/generated/schemas';
+import fetchScheduledEventLogs from './fetchScheduledEventLogs';
 
 type ScheduledEventLogsQueryKey = readonly [
   'get-scheduled-event-logs',
@@ -21,6 +23,7 @@ type ScheduledEventLogsQueryKey = readonly [
   GetScheduledEventsArgsType,
   string | undefined,
   EventsSection,
+  EventsSortOrder,
   number,
   number,
 ];
@@ -31,7 +34,7 @@ export interface UseGetScheduledEventLogsQueryOptions {
    */
   queryOptions?: Omit<
     UseQueryOptions<
-      GetScheduledEventsResponse,
+      ScheduledEventLogEntry[],
       unknown,
       ScheduledEventLogEntry[],
       ScheduledEventLogsQueryKey
@@ -45,6 +48,7 @@ type BaseArgs = DistributiveOmit<
   'type' | 'trigger_name'
 > & {
   eventLogsSection: EventsSection;
+  order?: EventsSortOrder;
 };
 
 type UseGetScheduledEventLogsQueryArgs =
@@ -59,6 +63,7 @@ type UseGetScheduledEventLogsQueryArgs =
  * @param args.trigger_name - Name of the cron trigger to get the event logs for
  * @param args.limit - Maximum number of event logs to be returned in one API call
  * @param args.offset - Offset for the query
+ * @param args.order - Sort order of the event logs by scheduled time, newest first by default
  * @returns The result of the query.
  */
 // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
@@ -90,7 +95,7 @@ export default function useGetScheduledEventLogsQuery(
   }
 
   const query = useQuery<
-    GetScheduledEventsResponse,
+    ScheduledEventLogEntry[],
     unknown,
     ScheduledEventLogEntry[],
     ScheduledEventLogsQueryKey
@@ -101,6 +106,7 @@ export default function useGetScheduledEventLogsQuery(
       args.type,
       args.type === 'cron' ? args.trigger_name : undefined,
       args.eventLogsSection,
+      args.order ?? 'desc',
       args.limit ?? 100,
       args.offset ?? 0,
     ] as const,
@@ -109,12 +115,12 @@ export default function useGetScheduledEventLogsQuery(
 
       const adminSecret = adminApi!.adminSecret;
 
-      return getScheduledEvents({
+      return fetchScheduledEventLogs({
         appUrl,
         adminSecret,
         args: {
           type: args.type,
-          get_rows_count: false,
+          order: args.order ?? 'desc',
           limit: args.limit ?? 100,
           offset: args.offset ?? 0,
           ...(args.type === 'cron' ? { trigger_name: args.trigger_name } : {}),
@@ -131,7 +137,6 @@ export default function useGetScheduledEventLogsQuery(
       queryOptions?.enabled !== false &&
       !loading
     ),
-    select: (data) => data.events,
   });
 
   return query;

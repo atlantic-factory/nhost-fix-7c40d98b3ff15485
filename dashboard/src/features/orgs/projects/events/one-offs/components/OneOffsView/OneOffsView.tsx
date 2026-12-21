@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { PaginationControls } from '@/features/orgs/projects/events/common/components/PaginationControls';
 import { useEventPagination } from '@/features/orgs/projects/events/common/hooks/useEventPagination';
+import { useEventsSorting } from '@/features/orgs/projects/events/common/hooks/useEventsSorting';
 import { useGetScheduledEventLogsQuery } from '@/features/orgs/projects/events/common/hooks/useGetScheduledEventLogsQuery';
 import type { EventsSection } from '@/features/orgs/projects/events/common/types';
 import { CreateOneOffForm } from '@/features/orgs/projects/events/one-offs/components/CreateOneOffForm';
@@ -8,6 +9,7 @@ import { OneOffEventsDataTable } from '@/features/orgs/projects/events/one-offs/
 export default function OneOffsView() {
   const [eventLogsSection, setEventLogsSection] =
     useState<EventsSection>('all');
+  const { sorting, setSorting, order } = useEventsSorting('scheduled_time');
 
   const {
     offset,
@@ -28,7 +30,9 @@ export default function OneOffsView() {
       eventLogsSection,
       limit: limitArg,
       offset: offsetArg,
+      order,
     }),
+    resetKey: order,
   });
 
   if (eventsError) {
@@ -62,6 +66,8 @@ export default function OneOffsView() {
         data={eventsData}
         isLoading={isEventsLoading}
         limit={limit}
+        sorting={sorting}
+        onSortingChange={setSorting}
       />
     </div>
   );

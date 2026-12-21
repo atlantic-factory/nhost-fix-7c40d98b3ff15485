@@ -1,11 +1,21 @@
 import { type UseQueryOptions, useQuery } from '@tanstack/react-query';
 import { useAdminApiTarget } from '@/features/orgs/projects/common/hooks/useAdminApiTarget';
+import type { EventsSortOrder } from '@/features/orgs/projects/events/common/types';
 import { useProject } from '@/features/orgs/projects/hooks/useProject';
 import type {
+  EventLogEntry,
   GetEventLogsArgs,
-  GetEventLogsResponse,
 } from '@/utils/hasura-api/generated/schemas';
 import fetchEventLogs from './fetchEventLogs';
+
+type EventLogsQueryKey = readonly [
+  'get-event-logs',
+  string,
+  string,
+  number,
+  number,
+  EventsSortOrder,
+];
 
 export interface UseGetEventLogsQueryOptions {
   /**
@@ -13,10 +23,10 @@ export interface UseGetEventLogsQueryOptions {
    */
   queryOptions?: Omit<
     UseQueryOptions<
-      GetEventLogsResponse,
+      EventLogEntry[],
       unknown,
-      GetEventLogsResponse,
-      readonly ['get-event-logs', string, string, number, number]
+      EventLogEntry[],
+      EventLogsQueryKey
     >,
     'queryKey' | 'queryFn'
   >;
@@ -31,10 +41,11 @@ export interface UseGetEventLogsQueryOptions {
  * @param args.limit - Maximum number of event logs to be returned in one API call
  * @param args.offset - Offset for the query
  * @param args.status - Status of the event logs to be fetched. If not provided, all types of status are included
+ * @param args.order - Sort order of the event logs by creation time, newest first by default
  * @returns The result of the query.
  */
 export default function useGetEventLogsQuery(
-  args: GetEventLogsArgs,
+  args: GetEventLogsArgs & { order?: EventsSortOrder },
   { queryOptions }: UseGetEventLogsQueryOptions = {},
 ) {
   const { project, loading } = useProject();
@@ -47,6 +58,7 @@ export default function useGetEventLogsQuery(
       args.source ?? 'default',
       args.limit ?? 100,
       args.offset ?? 0,
+      args.order ?? 'desc',
     ] as const,
     queryFn: () => {
       const appUrl = adminApi!.appUrl;
@@ -56,7 +68,7 @@ export default function useGetEventLogsQuery(
       return fetchEventLogs({
         appUrl,
         adminSecret,
-        args,
+        args: { ...args, order: args.order ?? 'desc' },
       });
     },
     ...queryOptions,

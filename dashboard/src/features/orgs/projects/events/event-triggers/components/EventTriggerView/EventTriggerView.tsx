@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/v3/tabs';
 import { PaginationControls } from '@/features/orgs/projects/events/common/components/PaginationControls';
 import { useEventPagination } from '@/features/orgs/projects/events/common/hooks/useEventPagination';
+import { useEventsSorting } from '@/features/orgs/projects/events/common/hooks/useEventsSorting';
 import { EventTriggerEventsDataTable } from '@/features/orgs/projects/events/event-triggers/components/EventTriggerEventsDataTable';
 import useGetEventLogsQuery from '@/features/orgs/projects/events/event-triggers/hooks/useGetEventLogsQuery/useGetEventLogsQuery';
 import { useGetEventTriggers } from '@/features/orgs/projects/events/event-triggers/hooks/useGetEventTriggers';
@@ -30,6 +31,7 @@ export default function EventTriggerView() {
   );
 
   const [tab, setTab] = useState('overview');
+  const { sorting, setSorting, order } = useEventsSorting('created_at');
   const isEventsTab = tab === 'pending-processed-events';
   const triggerName = eventTrigger?.name ?? '';
   const dataSource = eventTrigger?.dataSource ?? '';
@@ -53,11 +55,12 @@ export default function EventTriggerView() {
       limit: limitArg,
       offset: offsetArg,
       source: dataSource,
+      order,
     }),
     queryOptions: {
       enabled: isEventsTab && !!triggerName,
     },
-    resetKey: `${dataSource}:${triggerName}`,
+    resetKey: `${dataSource}:${triggerName}:${order}`,
   });
 
   if (eventsError) {
@@ -150,6 +153,8 @@ export default function EventTriggerView() {
             data={eventsData}
             isLoading={isEventsLoading}
             limit={limit}
+            sorting={sorting}
+            onSortingChange={setSorting}
           />
         </TabsContent>
       </Tabs>
