@@ -3,7 +3,7 @@ import {
   flexRender,
   getCoreRowModel,
   getExpandedRowModel,
-  getSortedRowModel,
+  type OnChangeFn,
   type SortingState,
   useReactTable,
 } from '@tanstack/react-table';
@@ -29,6 +29,8 @@ interface OneOffEventsDataTableProps {
   data: ScheduledEventLogEntry[] | undefined;
   isLoading: boolean;
   limit: number;
+  sorting: SortingState;
+  onSortingChange: OnChangeFn<SortingState>;
 }
 
 // biome-ignore lint/complexity/noExcessiveLinesPerFunction: existing violation; split this function when you change it. Never add new suppressions for this rule.
@@ -38,10 +40,9 @@ export default function OneOffEventsDataTable({
   data,
   isLoading,
   limit,
+  sorting,
+  onSortingChange,
 }: OneOffEventsDataTableProps) {
-  const [sorting, setSorting] = useState<SortingState>([
-    { id: 'scheduled_time', desc: true },
-  ]);
   const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({});
 
   const columns = useMemo(
@@ -61,12 +62,13 @@ export default function OneOffEventsDataTable({
       columnSizing,
     },
     getRowId: (row) => row.id,
-    onSortingChange: setSorting,
+    onSortingChange,
+    manualSorting: true,
+    enableSortingRemoval: false,
     enableColumnResizing: true,
     columnResizeMode: 'onChange',
     onColumnSizingChange: setColumnSizing,
     getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
     getExpandedRowModel: getExpandedRowModel(),
     getRowCanExpand: () => true,
   });
